@@ -24,9 +24,17 @@ export const siteConfig = {
     name: 'CASI Appliances',
     shortName: 'CASI',
     slogan: 'Break It Virtually. Fix It Professionally.',
-    /** Final production domain (used for canonical link, sitemap, share cards). */
+    /** Domain text printed on the share cards. */
     domain: 'casiappliances.ca',
-    siteUrl: 'https://casiappliances.ca/',
+    /**
+     * PUBLIC BASE URL of this site (must end with "/"). Used for og:url, og:image,
+     * twitter:image, canonical, sitemap, robots.txt, schema.org and the /s/<appliance>/
+     * share pages. It must be the address people really open, otherwise link
+     * previews (Facebook, WhatsApp, X) show no picture.
+     * Now:  the GitHub Pages address.
+     * When casiappliances.ca is live, change it to 'https://casiappliances.ca/'.
+     */
+    siteUrl: 'https://denislopdev.github.io/casi-interactive-house/',
     /**
      * Logo image. Leave "" to use the built-in generated CASI logo.
      * To use your own: put a PNG/SVG in the `public/` folder and write its

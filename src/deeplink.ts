@@ -74,11 +74,18 @@ export function applyDeepLink() {
   void cameraApi;
 }
 
-/** Canonical link used by the share card (keeps the visitor's current scenario). */
+/** Link used by the Share button: /s/<id>/ page for a single breakdown, the ?break= deep link otherwise. */
 export function buildShareUrl(extra: Record<string, string> = {}): string {
   const g = getGame();
   const broken = (Object.keys(g.appl) as ApplianceId[]).filter((id) => isBroken(g.appl[id].state));
   const base = location.protocol.startsWith('http') && !/^(localhost|127\.|192\.168\.)/.test(location.hostname) ? location.origin + location.pathname : siteConfig.company.siteUrl;
+  const dir = base.replace(/[^/]*$/, '');
+  if (broken.length === 1 && !g.disaster) {
+    // one broken appliance: link to its static share page, which carries the matching preview picture
+    const landing = new URL(`s/${broken[0]}/`, dir);
+    for (const [k, v] of Object.entries(extra)) landing.searchParams.set(k, v);
+    return landing.toString();
+  }
   const u = new URL(base);
   if (broken.length) u.searchParams.set('break', broken.join(','));
   if (g.disaster) u.searchParams.set('disaster', '1');

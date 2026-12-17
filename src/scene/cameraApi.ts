@@ -2,7 +2,7 @@ import type { ApplianceId } from '../core/types';
 
 /** Bridge between UI/sim code and the camera rig living inside the Canvas. */
 export interface CameraHandlers {
-  focusAppliance(id: ApplianceId): void;
+  focusAppliance(id: ApplianceId, dist?: number): void;
   focusPoint(x: number, y: number, z: number, dist?: number): void;
   reset(): void;
   rotate(deg: number): void;
@@ -15,7 +15,7 @@ export const cameraApi = {
   attach(h: CameraHandlers | null) {
     handlers = h;
   },
-  focusAppliance: (id: ApplianceId) => handlers?.focusAppliance(id),
+  focusAppliance: (id: ApplianceId, dist?: number) => handlers?.focusAppliance(id, dist),
   focusPoint: (x: number, y: number, z: number, d?: number) => handlers?.focusPoint(x, y, z, d),
   reset: () => handlers?.reset(),
   rotate: (d: number) => handlers?.rotate(d),

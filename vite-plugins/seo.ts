@@ -1,13 +1,17 @@
 import type { Plugin } from 'vite';
 import { siteConfig as c } from '../src/config/site.config';
 import { services, servicesList } from '../src/config/services.config';
+import { APPLIANCES } from '../src/core/appliances';
+
+/** Public base URL, always ending with a slash. */
+const SITE = c.company.siteUrl.endsWith('/') ? c.company.siteUrl : `${c.company.siteUrl}/`;
 
 const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const abs = (rel: string) => {
   if (/^https?:/.test(rel)) return rel;
-  return new URL(rel.replace(/^\.\//, ''), c.company.siteUrl).toString();
+  return new URL(rel.replace(/^\.\//, ''), SITE).toString();
 };
 
 function jsonLd() {
@@ -16,7 +20,7 @@ function jsonLd() {
     '@context': 'https://schema.org',
     '@type': c.seo.schemaType,
     name: c.company.name,
-    url: c.company.siteUrl,
+    url: SITE,
     description: c.seo.description,
     image: abs(c.seo.ogImage),
   };
@@ -43,8 +47,10 @@ function jsonLd() {
   return JSON.stringify(data, null, 2).replace(/</g, '\\u003c');
 }
 
+const OG_ALT = `${c.company.name} Interactive House: a 3D house with a pool, garage and garden. ${c.company.slogan}`;
+
 function headTags() {
-  const url = c.company.siteUrl;
+  const url = SITE;
   const img = abs(c.seo.ogImage);
   return `
     <title>${esc(c.seo.title)}</title>
@@ -58,13 +64,17 @@ function headTags() {
     <meta property="og:description" content="${esc(c.seo.description)}" />
     <meta property="og:url" content="${esc(url)}" />
     <meta property="og:image" content="${esc(img)}" />
+    <meta property="og:image:secure_url" content="${esc(img)}" />
+    <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="${esc(OG_ALT)}" />
     <meta property="og:locale" content="${esc(c.seo.locale)}" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="${esc(c.seo.title)}" />
     <meta name="twitter:description" content="${esc(c.seo.description)}" />
     <meta name="twitter:image" content="${esc(img)}" />
+    <meta name="twitter:image:alt" content="${esc(OG_ALT)}" />
     <script type="application/ld+json">${jsonLd()}</script>`;
 }
 
@@ -144,14 +154,62 @@ export function termsHtml() {
   );
 }
 
+const shareImg = (id: string) => abs(`share/${id}.jpg`);
+
+/** One tiny landing page per appliance: own Open Graph card for crawlers, instant redirect for people. */
+export function sharePage(id: string) {
+  const a = APPLIANCES.find((x) => x.id === id)!;
+  const url = abs(`s/${id}/`);
+  const title = `${a.shareCaption} | ${c.company.name} Interactive House`;
+  const desc = `${a.shareCaption} I broke the ${a.name.toLowerCase()} in the ${c.company.name} Interactive House. ${c.company.slogan} Can you break more?`;
+  const target = `../../?break=${id}`;
+  return `<!doctype html>
+<html lang="${esc(c.seo.language)}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(desc)}">
+<meta name="robots" content="noindex,follow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="${esc(c.company.name)}">
+<meta property="og:title" content="${esc(a.shareCaption)}">
+<meta property="og:description" content="${esc(desc)}">
+<meta property="og:url" content="${esc(url)}">
+<meta property="og:image" content="${esc(shareImg(id))}">
+<meta property="og:image:secure_url" content="${esc(shareImg(id))}">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${esc(`${a.shareCaption} - ${a.name} broken in the ${c.company.name} Interactive House`)}">
+<meta property="og:locale" content="${esc(c.seo.locale)}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${esc(a.shareCaption)}">
+<meta name="twitter:description" content="${esc(desc)}">
+<meta name="twitter:image" content="${esc(shareImg(id))}">
+<meta name="twitter:image:alt" content="${esc(`${a.shareCaption} - ${a.name} broken in the ${c.company.name} Interactive House`)}">
+<meta http-equiv="refresh" content="0;url=${esc(target)}">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<style>${pageCss}</style>
+</head>
+<body>
+<h1>${esc(a.shareCaption)}</h1>
+<p>${esc(c.company.slogan)}</p>
+<p><a id="go" href="${esc(target)}">Open the ${esc(c.company.name)} Interactive House &rarr;</a></p>
+<script>location.replace(${JSON.stringify(target)}+(location.search?'&'+location.search.slice(1):''));</script>
+</body>
+</html>
+`;
+}
+
 function sitemap() {
-  const u = c.company.siteUrl;
+  const u = SITE;
   const d = new Date().toISOString().slice(0, 10);
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${u}</loc><lastmod>${d}</lastmod><priority>1.0</priority></url>\n  <url><loc>${u}privacy.html</loc><lastmod>${d}</lastmod><priority>0.3</priority></url>\n  <url><loc>${u}terms.html</loc><lastmod>${d}</lastmod><priority>0.3</priority></url>\n</urlset>\n`;
 }
 
 function robots() {
-  return `User-agent: *\nAllow: /\n\nSitemap: ${c.company.siteUrl}sitemap.xml\n`;
+  return `User-agent: *\nAllow: /\n\nSitemap: ${SITE}sitemap.xml\n`;
 }
 
 export function casiSeo(): Plugin {
@@ -161,6 +219,7 @@ export function casiSeo(): Plugin {
     'sitemap.xml': sitemap,
     'robots.txt': robots,
   };
+  for (const a of APPLIANCES) files[`s/${a.id}/index.html`] = () => sharePage(a.id);
   return {
     name: 'casi-seo',
     transformIndexHtml(html) {
@@ -172,7 +231,8 @@ export function casiSeo(): Plugin {
     },
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
-        const name = (req.url || '').split('?')[0].replace(/^\//, '');
+        let name = (req.url || '').split('?')[0].replace(/^\//, '');
+        if (/^s\/[^/]+\/?$/.test(name)) name = name.replace(/\/?$/, '/index.html');
         const f = files[name];
         if (!f) return next();
         res.setHeader('Content-Type', name.endsWith('.html') ? 'text/html' : name.endsWith('.xml') ? 'application/xml' : 'text/plain');

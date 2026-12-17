@@ -81,13 +81,13 @@ export function CameraRig() {
       place(HOME_AZ, HOME_POLAR, home.current, HOME_TARGET);
     }
     cameraApi.attach({
-      focusAppliance(id: ApplianceId) {
+      focusAppliance(id: ApplianceId, dist?: number) {
         const info = applianceInfo[id];
         if (!info) return;
         const c = info.center.clone();
         // look at the appliance from in front of it, slightly above
         const az = info.yaw + THREE.MathUtils.degToRad(22);
-        animateTo(az, THREE.MathUtils.degToRad(68), id === 'hood' || id === 'oven' ? 7.5 : 8.5, new THREE.Vector3(c.x, c.y, c.z));
+        animateTo(az, THREE.MathUtils.degToRad(68), dist ?? (id === 'hood' || id === 'oven' ? 7.5 : 8.5), new THREE.Vector3(c.x, c.y, c.z));
         useGame.getState().set({ dockOpen: false });
       },
       focusPoint(x, y, z, d = 12) {

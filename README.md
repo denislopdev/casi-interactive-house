@@ -149,6 +149,21 @@ Make webhooks do.
 
 The Share dialog builds these automatically from the current scene.
 
+### Link previews (Facebook, WhatsApp, X, iMessage)
+
+Social crawlers do not run JavaScript and cannot show a per-visitor screenshot, so the site ships **static share landing pages**:
+`<site>/s/<applianceId>/` (all 17 appliances, generated at build time by `vite-plugins/seo.ts`). Each page has its own `og:title`,
+`og:description` and `og:image` (a pre-rendered 1200x630 card in `public/share/<applianceId>.jpg`), then sends real visitors straight to the app
+with the matching `?break=` link. When exactly one appliance is broken, the Share button's copied link, Facebook, WhatsApp and Challenge-a-Friend
+links use that landing page; otherwise they use the normal deep link. The downloadable PNG card is unchanged.
+
+* **Public address:** `company.siteUrl` in `src/config/site.config.ts` is the single value used for `og:url`, `og:image`, `twitter:image`,
+  canonical, sitemap, robots and schema.org. It is currently `https://denislopdev.github.io/casi-interactive-house/` so previews work today.
+  **When casiappliances.ca goes live, change it to `https://casiappliances.ca/`** (keep the trailing slash) and push.
+* **Regenerate the cards** after changing captions, models or the logo: `npm run build && npm run preview &` then `node scripts/make-share-cards.mjs`
+  (needs Playwright and Chrome; `ONLY=fireplace,og` limits it to some cards). Commit the updated `public/share/*.jpg` and `public/og-image.png`.
+* After changing a card, ask Facebook to re-scrape it at https://developers.facebook.com/tools/debug/ (it caches previews).
+
 ## 6. Replacing procedural models with real GLB files
 
 Every object is created through the asset registry (`src/assets/registry.ts`). To swap one for a GLB: put the file in
@@ -192,8 +207,8 @@ Set `CHROME_PATH` if Chrome is not at `/usr/local/bin/google-chrome`.
 
 * **GitHub Pages** - see section 0. The workflow is `.github/workflows/pages.yml`. Asset paths are relative (`base: './'`), so the same
   build works at `https://user.github.io/repo/`, on a custom domain, and when opened from any folder.
-* **Custom domain** - section 0, step D. Keep `company.siteUrl` in `site.config.ts` equal to the final address so canonical links, the sitemap and
-  share cards use it.
+* **Custom domain** - section 0, step D. Change `company.siteUrl` in `site.config.ts` to the final address (for example `https://casiappliances.ca/`) so og:image, canonical links,
+  the sitemap and the share landing pages use it.
 * **Any other host (Netlify, Cloudflare Pages, S3, your own server)** - run `npm run build` and upload the `dist/` folder. No server code is needed.
   To serve from a fixed sub-path, build with `VITE_BASE=/sub/path/ npm run build`.
 

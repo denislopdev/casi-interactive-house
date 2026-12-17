@@ -266,11 +266,9 @@ export function ParticleSystem({ em, intensityRef, quality, sparkle }: { em: Emi
 
 function PuddleMesh({ p, ageRef, intensityRef }: { p: Puddle; ageRef: { current: number }; intensityRef: { current: number } }) {
   const ref = useRef<THREE.Mesh>(null);
-  useFrame((_s, dt) => {
+  useFrame(() => {
     const m = ref.current;
     if (!m) return;
-    const speed = getGame().speedMode === 'pause' ? 0 : 1;
-    ageRef.current += dt * speed;
     const grow = 1 - Math.exp(-ageRef.current * 0.45);
     const r = Math.max(0.01, p.r * grow * (0.25 + 0.75 * intensityRef.current));
     m.scale.set(r, r * 0.8, 1);
@@ -490,6 +488,7 @@ export function ApplianceEffects({ id, size }: { id: ApplianceId; size: V3 }) {
     if (a.state === 'broken' || a.state === 'awaiting') target = 1;
     else if (a.state === 'repairing') target = Math.max(0.05, 1 - a.progress);
     if (target > 0 && intensity.current === 0) age.current = 0;
+    if (g.speedMode !== 'pause') age.current += dt;
     intensity.current += (target - intensity.current) * Math.min(1, dt * (target === 0 ? 3 : 6));
     if (intensity.current < 0.004) intensity.current = 0;
     // concurrency cap: only the N earliest broken appliances get the full particle show

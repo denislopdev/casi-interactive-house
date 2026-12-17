@@ -1,4 +1,4 @@
-import { APPLIANCE_IDS } from './core/appliances';
+import { APPLIANCES, APPLIANCE_IDS } from './core/appliances';
 import { getLocalStats } from './core/stats';
 import { useGame } from './core/store';
 import { cameraApi } from './scene/cameraApi';
@@ -9,6 +9,7 @@ import { snapshotBridge } from './scene/snapshot';
 import { NavGrid } from './world/nav';
 import { getNav } from './world/nav';
 import { SPOTS } from './world/layout';
+import { renderShareCard } from './ui/shareCard';
 
 /** Test hooks, only installed with ?debug in the URL. */
 export function installDebug() {
@@ -18,6 +19,7 @@ export function installDebug() {
     sim,
     actions,
     APPLIANCE_IDS,
+    APPLIANCES,
     /** advance the simulation without waiting for real time */
     ff(seconds: number, step = 0.05) {
       for (let t = 0; t < seconds; t += step) sim.update(step);
@@ -67,6 +69,10 @@ export function installDebug() {
       return { bad: Object.entries(bad).sort((x, y) => y[1] - x[1]).slice(0, 12), samples, minDist: +minDist.toFixed(2), solid, moved: Object.fromEntries(Object.entries(moved).map(([k, v]) => [k, +v.toFixed(1)])), stuck: sim.agents.map((a) => a.stuckEvents) };
     },
     snapshotOk: () => snapshotBridge.available(),
+    /** Renders the 1200x630 share card (used by scripts/make-share-cards.mjs). */
+    cardDataUrl(caption: string, mime = 'image/png', quality = 0.84) {
+      return renderShareCard(caption)?.toDataURL(mime, quality) ?? null;
+    },
     /** Every activity spot must be reachable from the front door. */
     reachability() {
       const nav: NavGrid = getNav();

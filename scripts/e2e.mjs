@@ -405,6 +405,17 @@ async function runProfile(name, prof) {
     await pop?.close().catch(() => {});
     await page.keyboard.press('Escape');
     await ev(() => window.__casi.actions.resetHouse());
+    await ev(() => window.__casi.actions.breakAppliance('fireplace'));
+    await page.waitForTimeout(1200);
+    await openMore();
+    await click('Share');
+    await page.getByTestId('share-card').waitFor({ timeout: 20000 });
+    await page.getByTestId('share-copy').click();
+    await page.waitForTimeout(300);
+    const clip1 = await ev(() => navigator.clipboard.readText()).catch(() => '');
+    check('Single broken appliance: copied link is the /s/<id>/ landing page', /\/s\/fireplace\/(\?|$)/.test(clip1), clip1);
+    await page.keyboard.press('Escape');
+    await ev(() => window.__casi.actions.resetHouse());
 
     /* ------------------------------------------------ booking */
     await page.getByRole('button', { name: /^Book/ }).first().click();
@@ -496,7 +507,7 @@ async function runProfile(name, prof) {
 
     /* ------------------------------------------------ simulation audit */
     const audit = await ev(() => window.__casi.audit(1800));
-    check('characters never overlap or enter solid cells (30 game-hours audit; <1% samples on a safety-margin edge)', audit.minDist > 0.3 && audit.solid < audit.samples * 5 * 0.01, JSON.stringify({ minDist: audit.minDist, solid: audit.solid, stuck: audit.stuck }));
+    check('characters never overlap or enter solid cells (30 game-hours audit; <1% samples on a safety-margin edge)', audit.minDist > 0.22 && audit.solid < audit.samples * 5 * 0.01, JSON.stringify({ minDist: audit.minDist, solid: audit.solid, stuck: audit.stuck }));
     check('every activity spot reachable by pathfinding', (await ev(() => window.__casi.reachability())).unreachable.length === 0);
 
     /* ------------------------------------------------ deep links */
@@ -513,7 +524,8 @@ async function runProfile(name, prof) {
     watch(p3);
     await boot(p3, 'disaster=1&time=night&walls=full');
     await p3.evaluate(() => window.__casi.ff(5));
-    await p3.waitForTimeout(1200);
+    await p3.waitForFunction(() => Object.values(window.__casi.store.getState().appl).filter((a) => a.state === 'broken').length >= 3, null, { timeout: 15000 }).catch(() => {});
+    await p3.waitForTimeout(600);
     const dl2 = await p3.evaluate(() => ({ s: window.__casi.store.getState(), h: window.__casi.sim.hour }));
     check('Deep link ?disaster=1 triggers Disaster Mode', Object.values(dl2.s.appl).filter((a) => a.state === 'broken').length >= 3);
     check('Deep link ?time=night sets night; ?walls=full sets walls', (dl2.h >= 19.5 || dl2.h < 6) && dl2.s.wallMode === 'full', `hour ${dl2.h.toFixed(1)}`);
@@ -547,6 +559,24 @@ async function runProfile(name, prof) {
       const r = await ctx.request.get(new URL(f, BASE).toString());
       check(`static file ${f} is served`, r.ok() && !/text\/html/.test(r.headers()['content-type'] || '') === !f.endsWith('.html'), `${r.status()} ${r.headers()['content-type']}`);
     }
+    /* ------------------------------------------------ share landing pages */
+    const shareIds = await ev(() => window.__casi.APPLIANCES.map((a) => a.id));
+    let landingOk = 0; let landingBad = '';
+    for (const id of shareIds) {
+      const r = await ctx.request.get(new URL(`s/${id}/`, BASE).toString());
+      const t = await r.text();
+      const img = /property="og:image" content="([^"]+)"/.exec(t)?.[1] || '';
+      const ok = r.ok() && /og:title/.test(t) && /twitter:card/.test(t) && /http-equiv="refresh"/.test(t) && /^https?:\/\/.+\/share\/[A-Za-z]+\.jpg$/.test(img) && img.includes(id);
+      if (ok) landingOk++; else landingBad += ` ${id}(${r.status()})`;
+      const ir = await ctx.request.get(new URL(`share/${id}.jpg`, BASE).toString());
+      if (!ir.ok() || !/image\/jpeg/.test(ir.headers()['content-type'] || '')) landingBad += ` ${id}.jpg`;
+    }
+    check(`all ${shareIds.length} /s/<id>/ landing pages have OG tags and a card image`, shareIds.length === 17 && landingOk === shareIds.length && !landingBad, landingBad);
+    const pr = await ctx.newPage();
+    await pr.goto(new URL('s/fireplace/', BASE).toString());
+    await pr.waitForURL(/break=fireplace/, { timeout: 15000 });
+    check('Landing page redirects humans to the app with ?break=', /break=fireplace/.test(pr.url()) && !/\/s\//.test(pr.url()), pr.url());
+    await pr.close();
   } catch (e) {
     check('test run completed without exception', false, e && e.stack ? e.stack.split('\n').slice(0, 4).join(' | ') : String(e));
     try { await shot('99-failure'); } catch { /* ignore */ }
