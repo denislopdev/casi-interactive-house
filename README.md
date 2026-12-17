@@ -97,7 +97,8 @@ After editing run `npm run build` (or just push to GitHub - see Hosting).
 | Which appliance types are really serviced | `serviced` in `services.config.ts` | Coffee machine and toaster are marked virtual-only; the rest default to serviced - **please confirm** |
 | Booking webhook (Make.com) | `integrations.bookingWebhookUrl` | The form never pretends to send: it says the request was **not** sent and shows your phone/email |
 | Statistics API | `integrations.statsApiUrl` | Global/online numbers show "-" and "not connected" |
-| Buy Me a Coffee URL | `integrations.buyMeACoffeeUrl` | Button hidden |
+| Buy Me a Coffee URL | `integrations.buyMeACoffeeUrl` | Button hidden (currently set to https://buymeacoffee.com/denislopdev) |
+| Credit line | `integrations.creditText`, `creditLinkText`, `creditUrl` | Name is plain text if `creditUrl` is empty; link opens in a new tab |
 | Your analytics / stats snippet | `public/owner-stats.js` (loaded on every page) | Empty slot |
 | Official logo | `company.logoUrl` (put the file in `public/`) | Generated placeholder logo |
 | Social links, canonical domain, OG image | `social`, `company.siteUrl`, `public/og-image.png` | Not shown / defaults |
@@ -201,4 +202,4 @@ UI strings live in `src/i18n/en.ts`. To add a language, copy it (e.g. `fr.ts`), 
 are still English-only in V1.0.)
 
 ---
-Designed & Developed by Denis Lop
+Designed & Developed by [Denis Lop](https://buymeacoffee.com/denislopdev)

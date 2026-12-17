@@ -83,9 +83,13 @@ export const siteConfig = {
      */
     statsApiUrl: '',
     /** Buy Me a Coffee page. >>> OWNER TO SUPPLY <<< Leave "" to hide the button. */
-    buyMeACoffeeUrl: '',
-    /** Credit line shown at the bottom of the site. */
-    creditText: 'Designed & Developed by Denis Lop',
+    buyMeACoffeeUrl: 'https://buymeacoffee.com/denislopdev',
+    /** Credit line shown at the bottom of the site: "<creditText> <creditLinkText>". */
+    creditText: 'Designed & Developed by',
+    /** The linked part of the credit line (the designer's name). */
+    creditLinkText: 'Denis Lop',
+    /** Where the credit name links to (opens in a new tab). Leave "" for plain text. */
+    creditUrl: 'https://buymeacoffee.com/denislopdev',
   },
 
   // ------------------------------------------------------------- GAME TUNING

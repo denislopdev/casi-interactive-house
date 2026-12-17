@@ -4,6 +4,7 @@ import { actions } from '../sim/actions';
 import { ContactAlternatives } from './BookingModal';
 import { LogoImg } from './Overlays';
 import { Icon } from './icons';
+import { CreditLine } from './Hud';
 
 /** Shown when WebGL is unavailable (or ?fallback=1): services + booking still work. */
 export function Fallback({ reason }: { reason: string }) {
@@ -42,7 +43,7 @@ export function Fallback({ reason }: { reason: string }) {
       </section>
       <footer>
         <p className="muted small">
-          {siteConfig.integrations.creditText} &middot; <a href="./privacy.html">Privacy</a> &middot; <a href="./terms.html">Terms</a>
+          <CreditLine /> &middot; <a href="./privacy.html">Privacy</a> &middot; <a href="./terms.html">Terms</a>
         </p>
       </footer>
     </main>

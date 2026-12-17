@@ -6,10 +6,11 @@ import { ContactAlternatives } from './BookingModal';
 import { LogoImg } from './Overlays';
 import { Modal } from './Modal';
 import { Icon } from './icons';
+import { CreditLine } from './Hud';
 
 export function AboutModal() {
   const c = siteConfig;
-  const { buyMeACoffeeUrl, creditText } = c.integrations;
+  const { buyMeACoffeeUrl } = c.integrations;
   const social = Object.entries(c.social).filter(([, v]) => v) as Array<[string, string]>;
   return (
     <Modal title="About CASI Appliances" onClose={() => useGame.setState({ modal: null })} testId="about-modal">
@@ -45,7 +46,7 @@ export function AboutModal() {
       <p className="muted small">
         <a href="./privacy.html" target="_blank" rel="noopener">Privacy Policy</a> &middot; <a href="./terms.html" target="_blank" rel="noopener">Terms of Use</a>
       </p>
-      <p className="muted small">{creditText}</p>
+      <p className="muted small"><CreditLine /></p>
     </Modal>
   );
 }

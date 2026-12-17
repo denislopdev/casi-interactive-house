@@ -176,8 +176,24 @@ export function Dock() {
   );
 }
 
+export function CreditLine() {
+  const { creditText, creditLinkText, creditUrl } = siteConfig.integrations;
+  return (
+    <span className="credit-line">
+      {creditText}{' '}
+      {creditUrl ? (
+        <a className="credit-link" href={creditUrl} target="_blank" rel="noopener noreferrer">
+          {creditLinkText}
+        </a>
+      ) : (
+        creditLinkText
+      )}
+    </span>
+  );
+}
+
 export function CornerCredit() {
-  const { buyMeACoffeeUrl, creditText } = siteConfig.integrations;
+  const { buyMeACoffeeUrl } = siteConfig.integrations;
   return (
     <div className="credit">
       {buyMeACoffeeUrl ? (
@@ -185,7 +201,7 @@ export function CornerCredit() {
           &#9749; Buy Me a Coffee
         </a>
       ) : null}
-      <span>{creditText}</span>
+      <CreditLine />
     </div>
   );
 }
