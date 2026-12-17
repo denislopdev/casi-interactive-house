@@ -12,7 +12,7 @@
     "e2e": "node scripts/e2e.mjs"
   },
   "dependencies": {
-    "@react-three/drei": "9.122.0",
+    "@react-three/drei": "10.7.9",
     "@react-three/fiber": "8.18.0",
     "gsap": "3.12.5",
     "react": "18.3.1",
