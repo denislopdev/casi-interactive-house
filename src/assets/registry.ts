@@ -5,6 +5,7 @@ import type { Builder, ModelResult } from './kit';
 import * as A from './builders/appliances';
 import * as F from './builders/furniture';
 import * as O from './builders/outdoor';
+import * as HT from './builders/heating';
 import { overrides, type GltfOverride } from './overrides';
 
 /**
@@ -73,6 +74,11 @@ export const procedural: Record<string, Builder> = {
   patioTable: O.patioTable,
   van: O.vanModel,
   toolCase: O.toolCase,
+  gasFireplace: HT.gasFireplace,
+  poolHeater: HT.poolHeater,
+  bedroomHeater: HT.bedroomHeater,
+  garageHeater: HT.garageHeater,
+  toolBoard: HT.toolBoard,
 };
 
 const gltfCache = new Map<string, { scene: THREE.Object3D; cfg: GltfOverride }>();

@@ -290,6 +290,64 @@ async function runProfile(name, prof) {
     check('offer button opens the booking form', await page.getByTestId('booking-modal').isVisible());
     await page.keyboard.press('Escape');
 
+    /* ------------------------------------------------ heating appliances */
+    const HEAT = ['fireplace', 'poolHeater', 'bedroomHeater', 'garageHeater'];
+    await ev(() => window.__casi.actions.resetHouse());
+    check('all 4 heating appliances exist (17 total)', HEAT.every((h) => ids.includes(h)) && ids.length === 17, `${ids.length} ids`);
+    const reach = await ev(() => window.__casi.reachability());
+    check('every activity spot (incl. the 6 new heating spots) is reachable', reach.unreachable.filter((u) => !['dineS1', 'catBed'].includes(u)).length === 0, JSON.stringify(reach));
+    for (const h of HEAT) {
+      await ev((i) => window.__casi.actions.select(i, true), h);
+      await page.waitForTimeout(450);
+      const txt = await page.getByTestId('appliance-card').innerText();
+      check(`${h}: card shows the neutral contact line, no repair price or booking claim`, /Contact us about this/.test(txt) && !/Request a Quote|Book Real Technician|Diagnostic:/.test(txt), txt.replace(/\n/g, ' | ').slice(0, 140));
+    }
+    await ev(() => window.__casi.actions.select(null, false));
+    await ev(() => { window.__casi.sim.minutes = 18.6 * 60; window.__casi.ff(1); });
+    await ev(() => {
+      const a = window.__casi.sim.agents[0];
+      a.clear(window.__casi.sim.ctx);
+      a.teleport(-3.5, 2.9, 0, 0);
+      a.mode = 'doing';
+      a.anim = 'stand';
+      a.timer = 1e6;
+    });
+    await ev((hh) => hh.forEach((i) => window.__casi.actions.breakAppliance(i)), HEAT);
+    await ev(() => window.__casi.ff(0.5));
+    const hb = await state();
+    check('all 4 heating appliances can be broken together', HEAT.every((h) => hb.appl[h] === 'broken'), JSON.stringify(HEAT.map((h) => hb.appl[h])));
+    await page.waitForTimeout(1800);
+    await ev(() => window.__casi.camera.focusAppliance('fireplace'));
+    await page.waitForTimeout(1500);
+    await shot('04-heat-fireplace-broken');
+    const chilled = await ev(() => {
+      let max = 0;
+      for (let i = 0; i < 16; i++) {
+        window.__casi.ff(0.5);
+        max = Math.max(max, window.__casi.sim.agents[0].chill);
+      }
+      return +max.toFixed(2);
+    });
+    check('a character standing by the broken fireplace gets cold (shiver / blanket / breath puffs)', chilled > 0.5, `chill ${chilled}`);
+    await ev(() => window.__casi.camera.reset());
+    if (prof.mobile) await closeMore();
+    await page.getByRole('button', { name: 'Call technician' }).click();
+    const heatFixed = new Set();
+    for (let i = 0; i < 900; i++) {
+      await ev(() => window.__casi.ff(0.5));
+      const s = await state();
+      for (const [k, v] of Object.entries(s.appl)) if (v === 'fixed') heatFixed.add(k);
+      if (i % 40 === 0) await page.waitForTimeout(100);
+      if (i > 20 && s.tech.phase === 'idle') break;
+    }
+    const heatEnd = await state();
+    check('technician flow repairs all 4 heating appliances', HEAT.every((k) => heatFixed.has(k) || heatEnd.appl[k] === 'working' || heatEnd.appl[k] === 'fixed'), [...heatFixed].join(','));
+    await ev(() => window.__casi.actions.resetHouse());
+    await ev(() => window.__casi.ff(60));
+    const aud = await ev(() => window.__casi.audit(240));
+    check('heating spots: no solid-cell walking / collisions in a 4 min run', aud.solid < aud.samples * 5 * 0.01 && aud.minDist > 0.2, JSON.stringify({ solid: aud.solid, minDist: aud.minDist }));
+    await ev(() => window.__casi.actions.resetHouse());
+
     /* ------------------------------------------------ disaster mode */
     await ev(() => window.__casi.actions.resetHouse());
     await closeMore();

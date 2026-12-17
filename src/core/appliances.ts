@@ -131,7 +131,50 @@ export const APPLIANCES: ApplianceMeta[] = [
     brokenText: 'The garage freezer is frosting over like a glacier!',
     shareCaption: 'My Freezer Started an Ice Age!',
   },
+  {
+    id: 'fireplace',
+    type: 'gasFireplace',
+    name: 'Gas Fireplace',
+    room: 'living',
+    breakdown: 'sputter',
+    workingText: 'A cozy flame for chilly evenings. The whole family gathers around it.',
+    brokenText: 'The fireplace flame sputtered out with a sooty puff! The living room is chilly and everyone is shivering.',
+    shareCaption: 'My Fireplace Gave Me the Cold Shoulder!',
+  },
+  {
+    id: 'poolHeater',
+    type: 'poolHeater',
+    name: 'Pool Heater',
+    room: 'yard',
+    breakdown: 'icyPool',
+    workingText: 'Keeps the pool nice and warm, with a little steam on top.',
+    brokenText: 'The pool heater stopped and the pool is turning icy! Ice cubes are floating around and the swimmers are shivering.',
+    shareCaption: 'My Pool Turned Into a Giant Ice Cube Tray!',
+  },
+  {
+    id: 'bedroomHeater',
+    type: 'bedroomHeater',
+    name: 'Bedroom Heater',
+    room: 'master',
+    breakdown: 'frost',
+    workingText: 'Warms the bedroom so mornings are a little less brave.',
+    brokenText: 'The bedroom heater tripped and frost is creeping in! Everyone grabbed a blanket.',
+    shareCaption: 'My Bedroom Is Now an Igloo!',
+  },
+  {
+    id: 'garageHeater',
+    type: 'garageHeater',
+    name: 'Garage Heater',
+    room: 'garage',
+    breakdown: 'coldAir',
+    workingText: 'Keeps the garage cozy for projects, even in winter.',
+    brokenText: 'The garage heater is blowing cold air and the tools are frosty. Brrr!',
+    shareCaption: 'My Garage Heater Is Blowing Snow!',
+  },
 ];
+
+/** Breakdowns where the room gets cold: characters shiver and show their breath. */
+export const COLD_BREAKDOWNS: ReadonlySet<string> = new Set(['sputter', 'icyPool', 'frost', 'coldAir']);
 
 export const APPLIANCE_IDS = APPLIANCES.map((a) => a.id);
 export const APPLIANCE_BY_ID = Object.fromEntries(APPLIANCES.map((a) => [a.id, a])) as Record<ApplianceId, ApplianceMeta>;
@@ -163,6 +206,16 @@ export const ALIASES: Record<string, ApplianceId> = {
   toaster: 'toaster',
   garagefridge: 'garageFridge',
   garagefreezer: 'garageFreezer',
+  fireplace: 'fireplace',
+  gasfireplace: 'fireplace',
+  'gas-fireplace': 'fireplace',
+  poolheater: 'poolHeater',
+  'pool-heater': 'poolHeater',
+  bedroomheater: 'bedroomHeater',
+  'bedroom-heater': 'bedroomHeater',
+  garageheater: 'garageHeater',
+  'garage-heater': 'garageHeater',
+  unitheater: 'garageHeater',
 };
 
 export function parseApplianceId(v: string): ApplianceId | null {

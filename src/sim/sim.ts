@@ -1,10 +1,10 @@
 import { siteConfig } from '../config/site.config';
-import { APPLIANCE_BY_ID, APPLIANCE_IDS } from '../core/appliances';
+import { APPLIANCE_BY_ID, APPLIANCE_IDS, COLD_BREAKDOWNS } from '../core/appliances';
 import { isBroken, isHealthy, getGame, useGame } from '../core/store';
 import { track } from '../core/events';
 import type { ApplianceId, CharacterId, TechPhase, XZ } from '../core/types';
 import { DOORS } from '../world/doors';
-import { FRONT_DOOR_IN, SPOT_BY_ID, VAN, spotForAppliance } from '../world/layout';
+import { FRONT_DOOR_IN, SPOT_BY_ID, VAN, roomAt, spotForAppliance } from '../world/layout';
 import { Agent, type SimContext } from './agent';
 import { simBus } from './bus';
 
@@ -167,6 +167,7 @@ export class Sim {
       a.rateScale = moveScale;
       a.update(dt, ctx, everyone);
     }
+    this.updateChill(sdt);
     this.updateTech(sdt, everyone);
     this.updateDoors(dt);
     this.updateAppliances(sdt);
@@ -230,6 +231,36 @@ export class Sim {
     if (!any) g.set({ disaster: false });
   }
 
+  /** Characters near a broken heating appliance get cold: shivering, breath puffs, blankets. */
+  private updateChill(dt: number) {
+    const g = getGame();
+    const cold = (id: ApplianceId) => isBroken(g.appl[id].state);
+    const fire = cold('fireplace');
+    const bed = cold('bedroomHeater');
+    const garage = cold('garageHeater');
+    const pool = cold('poolHeater');
+    for (const a of this.agents) {
+      let src: ApplianceId | null = null;
+      if (fire || bed || garage) {
+        const room = roomAt(a.x, a.z);
+        if (fire && room === 'living') src = 'fireplace';
+        else if (bed && room === 'master') src = 'bedroomHeater';
+        else if (garage && room === 'garage') src = 'garageHeater';
+      }
+      if (!src && pool && (a.anim === 'swim' || a.anim === 'petSwim') && a.mode === 'doing') src = 'poolHeater';
+      if (src) {
+        const was = a.chill;
+        a.chill = Math.min(1, a.chill + dt * 0.22);
+        a.chillSource = src;
+        if (was < 0.6 && a.chill >= 0.6 && !a.bubble && !a.pet && a.anim !== 'sleep') a.say(src === 'poolHeater' ? 'Too cold!' : 'Brrr!', 2.2);
+        if (src === 'poolHeater' && a.chill > 0.85 && a.mode === 'doing' && a.timer > 6) a.timer = 6;
+      } else if (a.chill > 0) {
+        a.chill = Math.max(0, a.chill - dt * 0.18);
+        if (a.chill === 0) a.chillSource = null;
+      }
+    }
+  }
+
   private updateRandomBreakdown(dt: number) {
     const freq = siteConfig.game.breakdownFrequency;
     if (freq === 'off') return;
@@ -287,9 +318,10 @@ export class Sim {
       }
     }
     if (!responder && humans.length) responder = humans[0];
+    const chilly = COLD_BREAKDOWNS.has(APPLIANCE_BY_ID[id].breakdown);
     for (const a of awake) {
       if (a === responder) {
-        a.say('!?', 1.6);
+        a.say(chilly ? 'Brrr?!' : '!?', 1.6);
         a.reactTo(id);
         continue;
       }
@@ -298,8 +330,8 @@ export class Sim {
         a.say(a.kind === 'dog' ? 'Woof!' : '!?', 1.6);
         simBus.emit({ type: a.kind === 'dog' ? 'bark' : 'meow' });
       } else {
-        if (!a.ghost) a.overlay = { anim: 'surprised', t: 1.4 };
-        a.say('!', 1.6);
+        if (!a.ghost) a.overlay = { anim: chilly ? 'shiver' : 'surprised', t: chilly ? 2.2 : 1.4 };
+        a.say(chilly ? 'Brr!' : '!', 1.6);
       }
     }
   }

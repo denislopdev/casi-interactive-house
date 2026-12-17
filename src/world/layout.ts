@@ -122,6 +122,10 @@ export interface FurnitureDef {
   opts?: Record<string, number | string>;
   appliance?: ApplianceId;
   scale?: number;
+  /** wall-mounted unit that slides down together with its wall (half/off wall modes) */
+  /** model part named 'frost' is shown while this appliance is broken */
+  frostFor?: ApplianceId;
+  ride?: { wall: string; drop: number; min: number; max: number };
 }
 
 const P = Math.PI;
@@ -160,10 +164,11 @@ export const FURNITURE: FurnitureDef[] = [
   { id: 'sofa', model: 'sofa', pos: [-1.5, 1.9], foot: [2.3, 0.95] },
   { id: 'coffeeTable', model: 'coffeeTable', pos: [-1.5, 3.65], foot: [1.0, 0.5] },
   { id: 'tvUnit', model: 'tvUnit', pos: [-1.5, 4.7], rot: P, foot: [1.7, 0.5] },
-  { id: 'armchairA', model: 'armchair', pos: [-3.5, 3.0], rot: H, foot: [0.9, 0.9] },
+  { id: 'armchairA', model: 'armchair', pos: [-2.55, 3.55], rot: -H, foot: [0.9, 0.9] },
+  { id: 'fireplace', model: 'gasFireplace', pos: [-4.67, 3.5], rot: H, foot: [1.5, 0.5], appliance: 'fireplace' },
   { id: 'armchairB', model: 'armchair', pos: [0.6, 3.1], rot: -H, foot: [0.9, 0.9] },
   { id: 'floorLamp', model: 'floorLamp', pos: [-4.4, 0.8], foot: [0.35, 0.35] },
-  { id: 'plantLiving', model: 'plant', pos: [-4.5, 4.4], foot: [0.55, 0.55], opts: { size: 1.2 } },
+  { id: 'plantLiving', model: 'plant', pos: [-4.5, 4.55], foot: [0.55, 0.55], opts: { size: 1.1 } },
   { id: 'plantLiving2', model: 'plant', pos: [2.2, 4.5], foot: [0.5, 0.5], opts: { size: 1.0 } },
   { id: 'console', model: 'console', pos: [3.7, 1.8], rot: -H, foot: [1.0, 0.4] },
   { id: 'catTower', model: 'catTower', pos: [1.6, 4.55], foot: [0.5, 0.5] },
@@ -181,6 +186,7 @@ export const FURNITURE: FurnitureDef[] = [
   { id: 'nightL', model: 'nightstand', pos: [-6.65, -4.65], foot: [0.45, 0.45] },
   { id: 'nightR', model: 'nightstand', pos: [-4.35, -4.65], foot: [0.45, 0.45] },
   { id: 'wardrobe', model: 'wardrobe', pos: [-7.65, -1.2], rot: H, foot: [1.4, 0.65] },
+  { id: 'bedroomHeater', model: 'bedroomHeater', pos: [-7.81, -2.7], rot: H, foot: [1.3, 0.2], appliance: 'bedroomHeater' },
   { id: 'masterRug', model: 'rug', pos: [-5.5, -2.0], opts: { w: 2.2, d: 1.5, color: '#9fb7c9' } },
   // ---- bathroom
   { id: 'bathtub', model: 'bathtub', pos: [-2.15, -4.5], foot: [1.7, 0.8] },
@@ -194,8 +200,11 @@ export const FURNITURE: FurnitureDef[] = [
   { id: 'workbench', model: 'workbench', pos: [13.6, -2.5], rot: -H, foot: [2.4, 0.7] },
   { id: 'garageShelf', model: 'shelves', pos: [13.75, -4.4], rot: -H, foot: [0.9, 0.4] },
   { id: 'toolChest', model: 'toolChest', pos: [8.5, 4.2], rot: H, foot: [0.6, 0.5] },
+  { id: 'garageHeater', model: 'garageHeater', pos: [10.9, -4.62], y: 1.9, foot: [0.8, 0.55], appliance: 'garageHeater', ride: { wall: 'back-garage', drop: 0.7, min: 0.25, max: 1.9 } },
+  { id: 'toolBoard', model: 'toolBoard', pos: [13.1, -4.85], y: 0.45, ride: { wall: 'back-garage', drop: 0.8, min: 0.02, max: 1.1 }, frostFor: 'garageHeater' },
   // ---- outdoors: back yard
   { id: 'bbq', model: 'bbq', pos: [5.2, -6.8], foot: [1.0, 0.6] },
+  { id: 'poolHeater', model: 'poolHeater', pos: [-5.1, -10.0], foot: [0.95, 0.6], appliance: 'poolHeater' },
   { id: 'loungerA', model: 'lounger', pos: [-2.0, -12.7], rot: H, foot: [1.9, 0.7] },
   { id: 'loungerB', model: 'lounger', pos: [0.4, -12.7], rot: H, foot: [1.9, 0.7] },
   { id: 'patioTable', model: 'patioTable', pos: [6.2, -10.0], foot: [1.2, 1.2] },
@@ -291,7 +300,11 @@ export type PoseAnim =
   | 'petSleep'
   | 'petSwim'
   | 'petEat'
-  | 'petPlay';
+  | 'petPlay'
+  | 'warm'
+  | 'floorSit'
+  | 'shiver'
+  | 'blanket';
 
 export interface Spot {
   id: string;
@@ -340,13 +353,16 @@ export const SPOTS: Spot[] = [
   seat('sofa1', 'living', [-2.2, 2.85], [-2.2, 1.98], 0.46, 0, 'tv'),
   seat('sofa2', 'living', [-1.5, 2.85], [-1.5, 1.98], 0.46, 0, 'tv'),
   seat('sofa3', 'living', [-0.8, 2.85], [-0.8, 1.98], 0.46, 0, 'tv'),
-  seat('armA', 'living', [-2.7, 3.0], [-3.5, 3.0], 0.44, H, 'tv'),
+  seat('armA', 'living', [-2.55, 2.75], [-2.55, 3.55], 0.44, -H, 'sit'),
   seat('armB', 'living', [-0.35, 3.1], [0.6, 3.1], 0.44, -H, 'tv'),
-  use('plant', 'living', [-3.9, 4.0], [-4.5, 4.4], 'use'),
+  use('plant', 'living', [-3.8, 4.3], [-4.5, 4.55], 'use'),
   pet('dogBed', 'living', [1.5, 1.7], [1.5, 1.0], 0.12, 0.6, 'petSleep'),
   pet('dogBowl', 'living', [2.7, 1.7], [2.7, 1.0], 0, P, 'petEat'),
   pet('catTower', 'living', [1.6, 3.9], [1.6, 4.55], 1.18, P, 'petSit'),
-  pet('catRug', 'living', [-2.7, 2.8], [-2.7, 3.5], 0, 0.5, 'petLie'),
+  pet('catRug', 'living', [2.95, 1.3], [3.2, 1.0], 0, 0.5, 'petLie'),
+  use('fireplace', 'living', [-3.95, 3.95], [-4.67, 3.95], 'warm', 'fireplace'),
+  seat('fireKid', 'living', [-3.9, 2.9], [-3.9, 2.9], 0, -H, 'floorSit'),
+  pet('dogFire', 'living', [-3.7, 3.4], [-4.0, 3.4], 0, -H, 'petLie'),
   // kid room
   seat('kidBed', 'kid', [-6.25, 3.4], [-7.2, 3.95], 0.62, P, 'sleep'),
   seat('kidDesk', 'kid', [-6.1, 0.9], [-6.8, 0.9], 0.44, -H, 'sit'),
@@ -356,6 +372,7 @@ export const SPOTS: Spot[] = [
   seat('bedMan', 'master', [-4.0, -3.4], [-5.05, -3.75], 0.62, 0, 'sleep'),
   seat('bedWoman', 'master', [-6.95, -3.4], [-5.95, -3.75], 0.62, 0, 'sleep'),
   use('wardrobe', 'master', [-6.8, -1.2], [-7.65, -1.2], 'use'),
+  use('masterHeater', 'master', [-7.05, -2.7], [-7.81, -2.7], 'warm', 'bedroomHeater'),
   // bathroom
   seat('shower', 'bath', [0.0, -3.4], [0.0, -4.4], 0, P, 'wash'),
   use('vanity', 'bath', [-0.55, -2.2], [0.25, -2.2], 'wash'),
@@ -365,6 +382,7 @@ export const SPOTS: Spot[] = [
   use('garageFreezer', 'garage', [9.8, -3.75], [9.8, -4.55], 'use', 'garageFreezer'),
   use('workbench', 'garage', [12.8, -2.5], [13.6, -2.5], 'tinker'),
   use('carHood', 'garage', [11.0, 3.6], [11.0, 2.75], 'tinker'),
+  use('garageHeater', 'garage', [10.9, -3.6], [10.9, -4.62], 'warm', 'garageHeater'),
   // back yard
   use('bbq', 'yard', [5.2, -5.9], [5.2, -6.8], 'bbq'),
   seat('patioA', 'yard', [6.2, -8.1], [6.2, -8.95], 0.44, P, 'sit'),
@@ -375,6 +393,7 @@ export const SPOTS: Spot[] = [
   seat('pool2', 'yard', [0.0, -7.4], [0.0, -10.2], -0.32, 3.4, 'swim'),
   seat('pool3', 'yard', [1.8, -7.4], [1.8, -9.0], -0.32, 0.1, 'swim'),
   pet('petPool', 'yard', [-1.0, -7.4], [-1.0, -9.2], -0.28, 0.3, 'petSwim'),
+  use('poolHeater', 'yard', [-5.1, -9.1], [-5.1, -9.7], 'use', 'poolHeater'),
   use('play1', 'yard', [-9, -7.5], [-9.5, -6.5], 'play'),
   pet('petPlay1', 'yard', [-8.2, -5.5], [-8.2, -5.5], 0, 0, 'petPlay'),
   pet('petPlay2', 'yard', [-11, -8], [-11, -8], 0, 0, 'petPlay'),

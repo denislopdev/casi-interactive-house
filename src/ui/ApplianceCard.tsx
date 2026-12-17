@@ -22,6 +22,7 @@ export function ApplianceCard() {
   const svc = services[meta.type];
   const broken = isBroken(rt.state);
   const canBreak = !broken;
+  const contactOnly = !!svc.contactOnly && !svc.serviced;
   const text = broken ? meta.brokenText : meta.workingText;
   const price = svc.serviced ? `Diagnostic: ${priceText(svc.diagnosticFee)} · Repair from: ${priceText(svc.repairFrom)}` : null;
   return (
@@ -42,9 +43,9 @@ export function ApplianceCard() {
         </div>
       )}
       <div className="card-real">
-        <h3>Real repair</h3>
+        <h3>{contactOnly ? 'About this appliance' : 'Real repair'}</h3>
         <p>{svc.repairInfo}</p>
-        {price ? (
+        {contactOnly ? null : price ? (
           <p className="price">
             <b>Price:</b> {price}
           </p>
@@ -59,9 +60,15 @@ export function ApplianceCard() {
         <button type="button" className="btn-lg good" onClick={() => actions.callTechnician()}>
           <Icon name="wrench" size={18} /> Call Virtual Technician
         </button>
-        <button type="button" className="btn-lg cta" onClick={() => actions.bookingForAppliance(id)}>
-          <Icon name="book" size={18} /> Book Real Technician
-        </button>
+        {contactOnly ? (
+          <button type="button" className="btn-lg cta" data-testid="contact-us" onClick={() => useGame.setState({ modal: 'about' })}>
+            <Icon name="info" size={18} /> Contact us about this
+          </button>
+        ) : (
+          <button type="button" className="btn-lg cta" onClick={() => actions.bookingForAppliance(id)}>
+            <Icon name="book" size={18} /> Book Real Technician
+          </button>
+        )}
         <button type="button" className="btn-lg ghost" onClick={() => useGame.setState({ modal: 'share' })}>
           <Icon name="share" size={18} /> Share
         </button>

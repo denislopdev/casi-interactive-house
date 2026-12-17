@@ -6,9 +6,9 @@ import type { ApplianceId } from '../core/types';
 import { siteConfig } from '../config/site.config';
 import { qualitySettings } from '../core/quality';
 
-type V3 = [number, number, number];
+export type V3 = [number, number, number];
 
-interface Emitter {
+export interface Emitter {
   n: number;
   rate: number;
   life: [number, number];
@@ -34,12 +34,20 @@ interface Puddle {
 interface Layout {
   emitters: Emitter[];
   puddle?: Puddle;
-  ice?: { w: number; h: number; z: number; y: number };
+  ice?: { w: number; h: number; z: number; y: number; cx?: number; k?: number };
+  /** translucent frost shell that creeps over the appliance */
+  frostBox?: { center: V3; size: V3 };
   toast?: V3;
   flames?: V3[];
+  /** flat translucent patch (frost, ice sheet) that spreads while broken */
+  sheet?: { center: V3; w: number; d: number; color: string; opacity?: number };
+  /** floating ice cubes on a water surface */
+  cubes?: { center: V3; w: number; d: number; count: number };
+  /** a tiny flame that keeps trying to light and fails */
+  sputter?: V3;
 }
 
-const L = (e: Partial<Emitter> & { colors: string[] }): Emitter => ({
+export const L = (e: Partial<Emitter> & { colors: string[] }): Emitter => ({
   n: 28,
   rate: 10,
   life: [0.8, 1.4],
@@ -115,6 +123,41 @@ const LAYOUTS: Record<ApplianceId, Layout> = {
       [0.22, 0.05, 0.14],
     ],
   },
+  fireplace: {
+    emitters: [
+      L({ n: 22, rate: 2.2, life: [1.1, 1.7], size: [0.1, 0.16], grow: 2.4, colors: ['#2a2623', '#3a3532', '#4a4440'], origin: [0, 0.55, 0.2], spread: [0.3, 0.15, 0.04], vel: [0, 0.5, 0.55], velRand: [0.25, 0.2, 0.25], opacity: 0.55 }),
+      L({ n: 14, rate: 5, life: [1.4, 2.2], size: [0.02, 0.04], grow: 1, colors: ['#8a8582', '#b5b0ac'], origin: [0, 0.3, 0.3], spread: [0.3, 0.05, 0.1], vel: [0, 0.35, 0.4], velRand: [0.2, 0.15, 0.2], g: 0.2, opacity: 0.8 }),
+    ],
+    puddle: { center: [0, 0.016, 0.85], r: 0.75, color: '#1f1c1a', opacity: 0.5 },
+    sputter: [0, 0.2, 0.0],
+  },
+  poolHeater: {
+    emitters: [
+      L({ n: 24, rate: 9, life: [2.0, 3.2], size: [0.18, 0.3], grow: 2.2, colors: ['#e6fbff', '#cdeffc', '#ffffff'], origin: [4.6, 0.0, 0], spread: [3.2, 0, 1.5], vel: [0, 0.12, 0], velRand: [0.06, 0.04, 0.06], opacity: 0.35 }),
+      L({ n: 12, rate: 5, life: [1.2, 1.8], size: [0.03, 0.05], grow: 1, colors: ['#ffffff', '#bfeaff'], origin: [0, 0.8, 0.1], spread: [0.3, 0, 0.2], vel: [0, 0.3, 0.25], velRand: [0.25, 0.15, 0.25], g: 0.4, opacity: 0.9, basic: true }),
+    ],
+    sheet: { center: [4.6, -0.07, 0], w: 7.0, d: 3.5, color: '#eefaff', opacity: 0.72 },
+    cubes: { center: [4.6, -0.075, 0], w: 6.2, d: 3.0, count: 18 },
+    ice: { w: 1.0, h: 0.6, z: 0.3, y: 0.08, k: 1.4 },
+    frostBox: { center: [0, 0.36, 0], size: [1.02, 0.74, 0.62] },
+  },
+  bedroomHeater: {
+    emitters: [
+      L({ n: 26, rate: 10, life: [2.2, 3.4], size: [0.025, 0.045], grow: 1, colors: ['#ffffff', '#d6efff'], origin: [0, 1.7, 0.9], spread: [1.2, 0.1, 0.7], vel: [0, -0.15, 0], velRand: [0.12, 0.05, 0.12], opacity: 0.9, basic: true }),
+      L({ n: 14, rate: 4, life: [2, 3], size: [0.12, 0.2], grow: 2.2, colors: ['#dff6ff', '#bfe6ff'], origin: [0, 0.1, 0.2], spread: [0.6, 0.02, 0.05], vel: [0, 0.02, 0.4], velRand: [0.1, 0.02, 0.1], opacity: 0.3 }),
+    ],
+    sheet: { center: [0, 0.012, 1.0], w: 2.3, d: 1.7, color: '#bfe4ff', opacity: 0.5 },
+    ice: { w: 1.2, h: 0.42, z: 0.08, y: 0.05, k: 1.5 },
+    frostBox: { center: [0, 0.22, 0.02], size: [1.36, 0.44, 0.16] },
+  },
+  garageHeater: {
+    emitters: [
+      L({ n: 30, rate: 16, life: [0.9, 1.5], size: [0.1, 0.2], grow: 2.6, colors: ['#e6fbff', '#cdeffc', '#ffffff'], origin: [0, 0.28, 0.3], spread: [0.18, 0.12, 0.02], vel: [0, -0.15, 1.6], velRand: [0.25, 0.12, 0.3], g: 0.3, opacity: 0.45 }),
+      L({ n: 16, rate: 7, life: [1.3, 2.0], size: [0.03, 0.05], grow: 1, colors: ['#ffffff', '#bfeaff'], origin: [0, 0.3, 0.4], spread: [0.3, 0.1, 0.1], vel: [0, 0, 1.2], velRand: [0.3, 0.2, 0.3], g: 1.0, opacity: 0.95, basic: true }),
+    ],
+    ice: { w: 0.7, h: 0.5, z: 0.12, y: 0.03, k: 1.4 },
+    frostBox: { center: [0, 0.28, 0], size: [0.6, 0.62, 0.46] },
+  },
   coffee: {
     emitters: [
       L({ n: 28, rate: 28, life: [0.6, 0.9], size: [0.025, 0.045], colors: ['#6b3f22', '#8a5430', '#5a3219'], origin: [0, 0.26, 0.12], spread: [0.02, 0, 0.02], vel: [0, 0.9, 0.9], velRand: [0.5, 0.3, 0.5], g: 6 }),
@@ -128,7 +171,7 @@ const sphere = new THREE.IcosahedronGeometry(1, 1);
 const tmp = new THREE.Object3D();
 const col = new THREE.Color();
 
-function ParticleSystem({ em, intensityRef, quality, sparkle }: { em: Emitter; intensityRef: { current: number }; quality: number; sparkle?: boolean }) {
+export function ParticleSystem({ em, intensityRef, quality, sparkle }: { em: Emitter; intensityRef: { current: number }; quality: number; sparkle?: boolean }) {
   const mesh = useRef<THREE.InstancedMesh>(null);
   const n = Math.max(6, Math.min(em.n, quality));
   const data = useMemo(
@@ -247,10 +290,10 @@ function IceCrystals({ cfg, size, ageRef, intensityRef, count }: { cfg: NonNulla
     const a: Array<{ x: number; y: number; z: number; s: number; rx: number; ry: number; delay: number }> = [];
     for (let i = 0; i < count; i++) {
       a.push({
-        x: (Math.random() - 0.5) * cfg.w,
-        y: 0.1 + Math.random() * (cfg.h - 0.1),
+        x: (cfg.cx ?? 0) + (Math.random() - 0.5) * cfg.w,
+        y: cfg.y + 0.1 + Math.random() * (cfg.h - 0.1),
         z: cfg.z + Math.random() * 0.1,
-        s: 0.04 + Math.random() * 0.08,
+        s: (0.04 + Math.random() * 0.08) * (cfg.k ?? 1),
         rx: Math.random() * 3,
         ry: Math.random() * 3,
         delay: Math.random() * 6,
@@ -328,6 +371,105 @@ function Flames({ pos, intensityRef }: { pos: V3[]; intensityRef: { current: num
   );
 }
 
+function Sheet({ cfg, ageRef, intensityRef }: { cfg: NonNullable<Layout['sheet']>; ageRef: { current: number }; intensityRef: { current: number } }) {
+  const ref = useRef<THREE.Mesh>(null);
+  useFrame(() => {
+    const m = ref.current;
+    if (!m) return;
+    const grow = 1 - Math.exp(-ageRef.current * 0.5);
+    const k = Math.max(0.02, grow * (0.3 + 0.7 * intensityRef.current));
+    m.scale.set(k, k, 1);
+    m.visible = intensityRef.current > 0.01;
+  });
+  return (
+    <mesh ref={ref} position={cfg.center} rotation-x={-Math.PI / 2} renderOrder={4}>
+      <planeGeometry args={[cfg.w, cfg.d]} />
+      <meshBasicMaterial color={cfg.color} transparent opacity={cfg.opacity ?? 0.5} depthWrite={false} polygonOffset polygonOffsetFactor={-3} />
+    </mesh>
+  );
+}
+
+function FrostBox({ cfg, ageRef, intensityRef }: { cfg: NonNullable<Layout['frostBox']>; ageRef: { current: number }; intensityRef: { current: number } }) {
+  const ref = useRef<THREE.Mesh>(null);
+  useFrame(() => {
+    const m = ref.current;
+    if (!m) return;
+    const grow = 1 - Math.exp(-ageRef.current * 0.45);
+    (m.material as THREE.MeshStandardMaterial).opacity = 0.8 * grow * intensityRef.current;
+    m.visible = intensityRef.current > 0.01;
+  });
+  return (
+    <mesh ref={ref} position={cfg.center} renderOrder={4}>
+      <boxGeometry args={cfg.size} />
+      <meshStandardMaterial color="#e4f6ff" emissive="#9fd8ff" emissiveIntensity={0.25} roughness={0.25} transparent opacity={0} depthWrite={false} />
+    </mesh>
+  );
+}
+
+function IceCubes({ cfg, ageRef, intensityRef, count }: { cfg: NonNullable<Layout['cubes']>; ageRef: { current: number }; intensityRef: { current: number }; count: number }) {
+  const ref = useRef<THREE.InstancedMesh>(null);
+  const data = useMemo(() => {
+    const a: Array<{ x: number; z: number; s: number; ph: number; spin: number; delay: number }> = [];
+    for (let i = 0; i < count; i++) {
+      a.push({
+        x: cfg.center[0] + (Math.random() - 0.5) * cfg.w,
+        z: cfg.center[2] + (Math.random() - 0.5) * cfg.d,
+        s: 0.22 + Math.random() * 0.16,
+        ph: Math.random() * 6.28,
+        spin: (Math.random() - 0.5) * 0.6,
+        delay: Math.random() * 5,
+      });
+    }
+    return a;
+  }, [cfg, count]);
+  useFrame((s) => {
+    const im = ref.current;
+    if (!im) return;
+    const t = s.clock.elapsedTime;
+    const age = ageRef.current;
+    const inten = intensityRef.current;
+    data.forEach((d, i) => {
+      const k = Math.max(0, Math.min(1, (age - d.delay * 0.4) * 0.9)) * inten;
+      tmp.position.set(d.x + Math.sin(t * 0.3 + d.ph) * 0.12, cfg.center[1] + Math.sin(t * 1.4 + d.ph) * 0.012, d.z + Math.cos(t * 0.27 + d.ph) * 0.1);
+      tmp.rotation.set(Math.sin(t * 0.8 + d.ph) * 0.12, t * d.spin + d.ph, Math.cos(t * 0.7 + d.ph) * 0.12);
+      tmp.scale.setScalar(d.s * k);
+      tmp.updateMatrix();
+      im.setMatrixAt(i, tmp.matrix);
+    });
+    im.instanceMatrix.needsUpdate = true;
+  });
+  return (
+    <instancedMesh ref={ref} args={[undefined, undefined, count]} frustumCulled={false}>
+      <boxGeometry args={[1, 1, 1]} />
+      <meshStandardMaterial color="#d6f3ff" emissive="#8fd4ff" emissiveIntensity={0.3} roughness={0.1} transparent opacity={0.8} />
+    </instancedMesh>
+  );
+}
+
+function Sputter({ origin, intensityRef }: { origin: V3; intensityRef: { current: number } }) {
+  const refs = useRef<Array<THREE.Mesh | null>>([]);
+  useFrame((s) => {
+    const t = s.clock.elapsedTime;
+    refs.current.forEach((m, i) => {
+      if (!m) return;
+      const gate = Math.sin(t * 3.1 + i * 2.2) * Math.sin(t * 5.3 + i) + Math.sin(t * 11 + i * 4) * 0.3;
+      const on = Math.max(0, gate - 0.35) * 1.4 * intensityRef.current;
+      m.scale.set(0.5 * on + 0.001, 0.9 * on + 0.001, 0.5 * on + 0.001);
+      m.visible = on > 0.02;
+    });
+  });
+  return (
+    <>
+      {[-0.22, 0.06, 0.28].map((x, i) => (
+        <mesh key={i} position={[origin[0] + x, origin[1] + 0.05, origin[2] + (i - 1) * 0.04]} ref={(r) => (refs.current[i] = r)}>
+          <coneGeometry args={[0.05, 0.14, 7]} />
+          <meshBasicMaterial color={i === 1 ? '#7ab6ff' : '#ffb23a'} transparent opacity={0.9} />
+        </mesh>
+      ))}
+    </>
+  );
+}
+
 export function ApplianceEffects({ id, size }: { id: ApplianceId; size: V3 }) {
   const state = useGame((s) => s.appl[id].state);
   const quality = useGame((s) => s.quality);
@@ -386,6 +528,10 @@ function FullFx({ cfg, fullRef, intensity, age, size, q, id }: { cfg: Layout; fu
       {cfg.ice && <IceCrystals cfg={cfg.ice} size={size} ageRef={age} intensityRef={gate.current} count={Math.round(q * 1.2)} />}
       {cfg.toast && <FlyingToast origin={cfg.toast} intensityRef={gate.current} />}
       {cfg.flames && <Flames pos={cfg.flames} intensityRef={gate.current} />}
+      {cfg.frostBox && <FrostBox cfg={cfg.frostBox} ageRef={age} intensityRef={gate.current} />}
+      {cfg.sheet && <Sheet cfg={cfg.sheet} ageRef={age} intensityRef={gate.current} />}
+      {cfg.cubes && <IceCubes cfg={cfg.cubes} ageRef={age} intensityRef={gate.current} count={Math.round(q * 0.9)} />}
+      {cfg.sputter && <Sputter origin={cfg.sputter} intensityRef={gate.current} />}
     </group>
   );
 }

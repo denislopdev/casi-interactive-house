@@ -257,6 +257,45 @@ export function humanTarget(rig: HumanRig, p: PoseInput): Joints {
       j.eR = -0.4;
       j.hdY = sin(t * 3) * 0.1;
       break;
+    case 'warm':
+      j.aLx = -1.15;
+      j.aRx = -1.15;
+      j.aLz = -0.18;
+      j.aRz = 0.18;
+      j.eL = -0.45;
+      j.eR = -0.45;
+      j.aLx += sin(t * 5.5) * 0.08;
+      j.aRx -= sin(t * 5.5) * 0.08;
+      j.spX = 0.05;
+      j.hdX = 0.08;
+      j.hdY = sin(t * 0.9) * 0.18;
+      break;
+    case 'floorSit':
+      j.bodyY = -rig.legLen + 0.07;
+      j.hL = j.hR = -1.45;
+      j.kL = j.kR = 0.25;
+      j.aLx = -0.9;
+      j.aRx = -0.9;
+      j.eL = -0.5;
+      j.eR = -0.5;
+      j.spX = -0.05;
+      j.hdX = 0.05;
+      j.hdY = sin(t * 0.8) * 0.2;
+      break;
+    case 'shiver':
+    case 'blanket':
+      j.aLx = -0.95;
+      j.aRx = -0.95;
+      j.aLz = 0.45;
+      j.aRz = -0.45;
+      j.eL = -2.1;
+      j.eR = -2.1;
+      j.spX = 0.14;
+      j.hdX = 0.2;
+      j.kL = j.kR = 0.12;
+      j.bodyY = sin(t * 44) * 0.007 * (anim === 'shiver' ? 1 : 0.4);
+      j.hdY = sin(t * 33) * 0.06;
+      break;
     case 'inspect':
       j.spX = 0.34;
       j.hdX = 0.3;
@@ -390,6 +429,14 @@ export function petTarget(rig: PetRig, p: PoseInput): PetJoints {
       j.l2 = j.l3 = 0.5;
       j.tailY = sin(t * 14) * 0.7;
       j.headX = -0.2;
+      break;
+    case 'shiver':
+      j.bodyY = sin(t * 46) * 0.008 - drop * 0.15;
+      j.pitch = 0.08;
+      j.headX = 0.3;
+      j.headY = sin(t * 30) * 0.08;
+      j.tail = -0.5;
+      j.l0 = j.l1 = j.l2 = j.l3 = 0.1;
       break;
     case 'surprised':
     case 'annoyed':

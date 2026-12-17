@@ -127,6 +127,10 @@ export const actions = {
 
   bookingForAppliance(id: ApplianceId) {
     const a = APPLIANCE_BY_ID[id];
+    if (services[a.type].contactOnly && !services[a.type].serviced) {
+      useGame.setState({ modal: 'about' });
+      return;
+    }
     const broken = isBroken(getGame().appl[id].state);
     actions.openBooking({ applianceType: services[a.type].label, source: 'card', problem: broken ? a.brokenText : '' });
   },

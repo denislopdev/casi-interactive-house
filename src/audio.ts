@@ -1,5 +1,8 @@
 import { getGame, useGame } from './core/store';
 import { simBus } from './sim/bus';
+import { APPLIANCE_BY_ID, COLD_BREAKDOWNS } from './core/appliances';
+import { heatLevel } from './core/heat';
+import type { ApplianceId } from './core/types';
 
 /**
  * Procedural sound (Web Audio synthesis, no audio files). Stays completely silent
@@ -82,6 +85,28 @@ const SOUNDS = {
     tone(880, 0.14, 'square', 0.07, 0.25);
     tone(660, 0.14, 'square', 0.07, 0.4);
   },
+  brokeCold: () => {
+    noise(0.5, 0.1, 380, 0, 0.7, 'lowpass');
+    tone(260, 0.7, 'sine', 0.08, 0, 70);
+    [0.55, 0.8, 1.0].forEach((d, i) => noise(0.12, 0.07 - i * 0.015, 900 - i * 200, d, 1.2));
+    tone(330, 0.16, 'triangle', 0.06, 1.2, 220);
+  },
+  whoomph: () => {
+    noise(0.45, 0.1, 260, 0, 0.6, 'lowpass');
+    tone(110, 0.4, 'sine', 0.08, 0, 160);
+  },
+  heaterOn: () => {
+    tone(140, 0.5, 'sawtooth', 0.03, 0, 190);
+    noise(0.5, 0.035, 800, 0.05);
+  },
+  crackle: () => {
+    const n = 2 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < n; i++) noise(0.025, 0.06, 2400 + Math.random() * 2500, Math.random() * 0.9, 1.5, 'highpass');
+  },
+  burble: () => {
+    tone(160, 0.3, 'sine', 0.035, 0, 260);
+    tone(210, 0.25, 'sine', 0.03, 0.35, 320);
+  },
   fixed: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.28, 'triangle', 0.13, i * 0.1)),
   cheer: () => [392, 523, 659, 784].forEach((f, i) => tone(f, 0.2, 'triangle', 0.09, i * 0.08)),
   van: () => {
@@ -109,6 +134,8 @@ const SOUNDS = {
 
 function ambient() {
   if (!on()) return;
+  if ((heatLevel.fireplace ?? 0) > 0.5 && Math.random() < 0.8) SOUNDS.crackle();
+  if ((heatLevel.poolHeater ?? 0) > 0.5 && Math.random() < 0.3) SOUNDS.burble();
   const h = (getGame().minutes / 60) % 24;
   if (h > 6 && h < 19.5) {
     if (Math.random() < 0.5) {
@@ -128,7 +155,14 @@ function wire() {
     switch (e.type) {
       case 'footstep': return SOUNDS.footstep();
       case 'door': return SOUNDS.door();
-      case 'broke': return SOUNDS.broke();
+      case 'broke': {
+        const m = APPLIANCE_BY_ID[e.id as ApplianceId];
+        return m && COLD_BREAKDOWNS.has(m.breakdown) ? SOUNDS.brokeCold() : SOUNDS.broke();
+      }
+      case 'use':
+        if (e.id === 'fireplace') return SOUNDS.whoomph();
+        if (e.id === 'bedroomHeater' || e.id === 'garageHeater' || e.id === 'poolHeater') return SOUNDS.heaterOn();
+        return;
       case 'fixed': return SOUNDS.fixed();
       case 'van': return SOUNDS.van();
       case 'tool': return SOUNDS.tool();

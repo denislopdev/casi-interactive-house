@@ -2,6 +2,7 @@ import type { ApplianceId, CharacterId, XZ } from '../core/types';
 import { getGame } from '../core/store';
 import { getNav } from '../world/nav';
 import { SPOT_BY_ID, type PoseAnim, type Spot, spotForAppliance } from '../world/layout';
+import { APPLIANCE_BY_ID, COLD_BREAKDOWNS } from '../core/appliances';
 import { pickActivity, type Step } from './schedule';
 import { simBus } from './bus';
 
@@ -67,6 +68,9 @@ export class Agent {
   phase = 0;
   usingAppliance: ApplianceId | null = null;
   stuckEvents = 0;
+  /** 0..1: how cold this character is (near a broken heater) */
+  chill = 0;
+  chillSource: ApplianceId | null = null;
 
   constructor(
     readonly id: string,
@@ -129,6 +133,8 @@ export class Agent {
     this.tween = null;
     this.overlay = null;
     this.bubble = null;
+    this.chill = 0;
+    this.chillSource = null;
     this.pendingReact = null;
     this.reactTarget = null;
     this.mode = 'idle';
@@ -364,8 +370,9 @@ export class Agent {
       () => {
         this.mode = 'idle';
         this.yaw = target.yaw;
-        this.overlay = { anim: 'annoyed', t: 3.2 };
-        this.say(this.kind === 'dog' ? 'Woof!' : this.pet ? 'Mrrow!' : '#$%!', 3);
+        const chilly = COLD_BREAKDOWNS.has(APPLIANCE_BY_ID[id].breakdown);
+        this.overlay = { anim: chilly ? 'shiver' : 'annoyed', t: chilly ? 4 : 3.2 };
+        this.say(this.kind === 'dog' ? 'Woof!' : this.pet ? 'Mrrow!' : chilly ? 'So cold!' : '#$%!', 3);
         if (this.kind === 'dog') simBus.emit({ type: 'bark' });
         if (this.kind === 'cat') simBus.emit({ type: 'meow' });
       },

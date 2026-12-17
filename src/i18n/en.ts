@@ -33,6 +33,8 @@ export const en = {
   'card.breakIt': 'Break It!',
   'card.callTech': 'Call Virtual Technician',
   'card.book': 'Book Real Technician',
+  'card.contact': 'Contact us about this',
+  'card.aboutThis': 'About this appliance',
   'card.share': 'Share',
   'card.realRepair': 'Real repair',
   'card.price': 'Price',

@@ -9,7 +9,15 @@ import { FURNITURE, SCENERY, type FurnitureDef } from '../world/layout';
 import { sim } from '../sim/sim';
 import { actions } from '../sim/actions';
 import { ApplianceEffects } from './Effects';
-import { lampShade, lampBulb } from './shared';
+import { AmbientEffects } from './Ambient';
+import { heatLevel, isHeater } from '../core/heat';
+import { WALL_H } from '../world/layout';
+import { lampShade, lampBulb, wallHeights } from './shared';
+
+const rideY = (d: FurnitureDef) => {
+  const r = d.ride!;
+  return Math.max(r.min, Math.min(r.max, (wallHeights[r.wall] ?? WALL_H) - r.drop));
+};
 
 const freeze = (o: THREE.Object3D) => {
   o.updateMatrix();
@@ -32,13 +40,24 @@ function StaticModel({ def }: { def: FurnitureDef }) {
   }, [def]);
   const screen = m.parts.screen as THREE.Mesh | undefined;
   useEffect(() => {
-    if (!screen) {
+    if (!screen && !def.ride) {
       freeze(m.root);
     } else {
       m.root.updateMatrixWorld(true);
     }
-  }, [m, screen]);
+  }, [m, screen, def.ride]);
   useFrame((s) => {
+    if (def.ride) {
+      const y = rideY(def);
+      if (Math.abs(m.root.position.y - y) > 0.001) m.root.position.y = y;
+    }
+    if (def.frostFor) {
+      const frost = m.parts.frost;
+      if (frost) {
+        const st = getGame().appl[def.frostFor].state;
+        frost.visible = st === 'broken' || st === 'awaiting' || st === 'repairing';
+      }
+    }
     if (!screen) return;
     const watching = sim.agents.some((a) => a.anim === 'tv' && a.mode === 'doing');
     const mat = screen.material as THREE.MeshStandardMaterial;
@@ -175,6 +194,16 @@ function ApplianceView({ def }: { def: FurnitureDef }) {
     }
     const P = model.parts;
     const st = anim.current;
+    if (def.ride && grp.current) {
+      const y = rideY(def);
+      grp.current.position.y = y;
+      const info = applianceInfo[id];
+      if (info) {
+        info.pos.y = y;
+        info.top = y + size.y;
+        info.center.y = y + size.y * 0.55;
+      }
+    }
     const sm = (cur: number, target: number, sp = 8) => cur + (target - cur) * Math.min(1, dt * sp);
     if (!paused) {
       switch (meta.type) {
@@ -232,6 +261,15 @@ function ApplianceView({ def }: { def: FurnitureDef }) {
           if (P.pot) P.pot.visible = true;
           break;
         }
+        case 'poolHeater':
+        case 'garageHeater':
+          if (P.fan) {
+            const lvl = heatLevel[id] ?? 0;
+            st.drum += dt * (inUse ? 8 : 0) + dt * lvl * 14;
+            if (meta.type === 'poolHeater') P.fan.rotation.y = st.drum;
+            else P.fan.rotation.z = st.drum;
+          }
+          break;
         default:
           break;
       }
@@ -275,6 +313,7 @@ function ApplianceView({ def }: { def: FurnitureDef }) {
       <primitive object={model.root} />
       <primitive object={marker} />
       <primitive object={bar} />
+      {isHeater(id) && <AmbientEffects id={id} />}
       <ApplianceEffects id={id} size={[size.x, size.y, size.z]} />
     </group>
   );

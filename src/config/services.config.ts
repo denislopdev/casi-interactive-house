@@ -9,8 +9,13 @@
  *                            repair booking for it.
  *                    >>> OWNER TO CONFIRM <<< which types you really service.
  *                    Until confirmed, all types below default to true so the
- *                    demo is complete, except small countertop appliances
- *                    (coffee machine, toaster), which default to virtual-only.
+ *                    demo is complete, except:
+ *                      - small countertop appliances (coffee machine, toaster)
+ *                      - the heating appliances (gas fireplace, pool heater,
+ *                        bedroom heater, garage heater).
+ *                    These default to virtual-only (serviced: false).
+ *    contactOnly     true = the appliance card shows a neutral "Contact us about
+ *                    this" button instead of "Book Real Technician".
  *    diagnosticFee   a number in CAD (e.g. 89) or null. null shows "Request a Quote".
  *    repairFrom      a number in CAD or null. null shows "Request a Quote".
  *    repairInfo      short, general, non-binding description of real repairs.
@@ -30,11 +35,17 @@ export type ApplianceType =
   | 'coffeeMachine'
   | 'toaster'
   | 'washer'
-  | 'dryer';
+  | 'dryer'
+  | 'gasFireplace'
+  | 'poolHeater'
+  | 'bedroomHeater'
+  | 'garageHeater';
 
 export interface ServiceEntry {
   label: string;
   serviced: boolean;
+  /** Show "Contact us about this" instead of the booking button (see header). */
+  contactOnly?: boolean;
   diagnosticFee: number | null;
   repairFrom: number | null;
   repairInfo: string;
@@ -126,6 +137,56 @@ export const services: Record<ApplianceType, ServiceEntry> = {
     repairFrom: null,
     repairInfo:
       'A dryer that does not spin or heat can have belt, motor, thermal-fuse or vent problems. A technician can diagnose it on site.',
+  },
+
+  /*
+   * ---------------------------------------------------------------------------
+   *  HEATING APPLIANCES  >>> OWNER TO CONFIRM <<<
+   *  They are in the virtual house for fun and are NOT advertised as repair
+   *  services. In Canada, gas appliance work (fireplace, pool heater, unit
+   *  heater) must be done by a licensed gas fitter.
+   *
+   *  Switch one on ONLY if CASI really services it:
+   *    1. set serviced: true   (it then appears in the booking form, the About
+   *       page, the crawlable service list and the WebGL fallback page)
+   *    2. set contactOnly: false (or remove it) to show the normal booking button
+   *    3. replace repairInfo with your own wording.
+   * ---------------------------------------------------------------------------
+   */
+  gasFireplace: {
+    label: 'Gas Fireplace',
+    serviced: false,
+    contactOnly: true,
+    diagnosticFee: null,
+    repairFrom: null,
+    repairInfo:
+      'This fireplace is here for fun. Work on gas appliances must be done by a licensed gas fitter. Contact us if you have questions about your own appliances.',
+  },
+  poolHeater: {
+    label: 'Pool Heater',
+    serviced: false,
+    contactOnly: true,
+    diagnosticFee: null,
+    repairFrom: null,
+    repairInfo:
+      'This pool heater is here for fun. Work on gas appliances must be done by a licensed gas fitter. Contact us if you have questions about your own appliances.',
+  },
+  bedroomHeater: {
+    label: 'Bedroom Heater',
+    serviced: false,
+    contactOnly: true,
+    diagnosticFee: null,
+    repairFrom: null,
+    repairInfo: 'This bedroom heater is here for fun. Contact us if you have questions about your own appliances.',
+  },
+  garageHeater: {
+    label: 'Garage Heater',
+    serviced: false,
+    contactOnly: true,
+    diagnosticFee: null,
+    repairFrom: null,
+    repairInfo:
+      'This garage heater is here for fun. Work on gas appliances must be done by a licensed gas fitter. Contact us if you have questions about your own appliances.',
   },
 };
 

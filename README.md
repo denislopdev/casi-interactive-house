@@ -83,10 +83,20 @@ Everything the owner edits is in **two commented files**:
 | File | What it controls |
 | --- | --- |
 | `src/config/site.config.ts` | company name/slogan/colours, **contacts**, social links, **booking webhook**, **stats API**, **Buy Me a Coffee URL**, credit line, game speed, breakdown frequency, who lives in the house, SEO texts |
-| `src/config/services.config.ts` | which appliance types you really repair, **prices** (`null` = "Request a Quote"), and the "real repair" text shown on each appliance card |
+| `src/config/services.config.ts` | which appliance types you really repair, **prices** (`null` = "Request a Quote"), and the "real repair" text shown on each appliance card. The four heating appliances (gas fireplace, pool heater, bedroom heater, garage heater) ship as **virtual only** with a neutral "Contact us about this" button - see "Heating appliances" below |
 
 After editing run `npm run build` (or just push to GitHub - see Hosting).
 **Nothing is invented**: anything left empty is hidden or shown honestly as "not available yet".
+
+### Heating appliances (virtual only by default)
+
+The house has 17 interactive appliances. Four of them are heating appliances: **gas fireplace** (living room), **gas pool heater**
+(yard), **bedroom heater** (primary bedroom) and **gas garage unit heater** (garage wall). They are fully playable (break, technician,
+share, deep links) but they make **no real-repair claim**: in Canada work on gas appliances must be done by a licensed gas fitter, so
+all four are set to `serviced: false` and `contactOnly: true` in `services.config.ts`. Their cards show a neutral
+"Contact us about this" button (opens the About / Contact window), they are left out of the booking form, the About page, the
+crawlable service list and the no-WebGL page. Switch one on **only if CASI really services it**: set `serviced: true`,
+`contactOnly: false` and write your own `repairInfo` (and prices). Deep link names: `fireplace`, `poolHeater`, `bedroomHeater`, `garageHeater`.
 
 ### Items the owner still has to supply
 
@@ -94,7 +104,7 @@ After editing run `npm run build` (or just push to GitHub - see Hosting).
 | --- | --- | --- |
 | Phone, email, address, hours, service areas | `contact` in `site.config.ts` | Not shown. Booking fallback says "contact details have not been published yet" |
 | Real prices (diagnostic fee, repair from) | `services.config.ts` | "Request a Quote" |
-| Which appliance types are really serviced | `serviced` in `services.config.ts` | Coffee machine and toaster are marked virtual-only; the rest default to serviced - **please confirm** |
+| Which appliance types are really serviced | `serviced` in `services.config.ts` | Coffee machine, toaster and the four heating appliances (gas fireplace, pool heater, bedroom heater, garage heater) are marked virtual-only; the rest default to serviced - **please confirm** |
 | Booking webhook (Make.com) | `integrations.bookingWebhookUrl` | The form never pretends to send: it says the request was **not** sent and shows your phone/email |
 | Statistics API | `integrations.statsApiUrl` | Global/online numbers show "-" and "not connected" |
 | Buy Me a Coffee URL | `integrations.buyMeACoffeeUrl` | Button hidden (currently set to https://buymeacoffee.com/denislopdev) |
@@ -129,7 +139,7 @@ Make webhooks do.
 
 | Link | Result |
 | --- | --- |
-| `?break=washer,dishwasher` | starts with those appliances broken (names: fridge, freezer, oven, cooktop, hood, dishwasher, microwave, coffee, toaster, washer, dryer, garageFridge, garageFreezer) |
+| `?break=washer,dishwasher` | starts with those appliances broken (names: fridge, freezer, oven, cooktop, hood, dishwasher, microwave, coffee, toaster, washer, dryer, garageFridge, garageFreezer, fireplace, poolHeater, bedroomHeater, garageHeater) |
 | `?disaster=1` | starts in Disaster Mode |
 | `?focus=fridge` | selects and zooms to an appliance |
 | `?time=night` / `day` / `18` | sets the time of day |
@@ -173,7 +183,7 @@ npm run build && npm run preview &    # terminal 1
 npm run e2e                           # terminal 2: desktop + mobile, screenshots/videos in ./e2e-results
 ```
 
-The e2e run drives headless Chrome (software GL) through camera, wall modes, clock, every appliance breakdown,
+The e2e run drives headless Chrome (software GL) through camera, wall modes, clock, every appliance breakdown (all 17 incl. the heating appliances: cold-breakdown effects, shivering characters, contact-only cards),
 technician multi-repair, Disaster Mode, share image/download, deep links, booking (including mocked webhook success
 and failure), stats, the WebGL fallback, and fails on any console error or warning.
 Set `CHROME_PATH` if Chrome is not at `/usr/local/bin/google-chrome`.

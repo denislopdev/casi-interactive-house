@@ -13,7 +13,11 @@ export type ApplianceId =
   | 'washer'
   | 'dryer'
   | 'garageFridge'
-  | 'garageFreezer';
+  | 'garageFreezer'
+  | 'fireplace'
+  | 'poolHeater'
+  | 'bedroomHeater'
+  | 'garageHeater';
 
 export type ApplianceState = 'working' | 'inUse' | 'broken' | 'awaiting' | 'repairing' | 'fixed';
 
@@ -27,7 +31,11 @@ export type BreakdownKind =
   | 'sparks'
   | 'toast'
   | 'flare'
-  | 'coffee';
+  | 'coffee'
+  | 'sputter'
+  | 'icyPool'
+  | 'frost'
+  | 'coldAir';
 
 export type RoomId = 'master' | 'bath' | 'kitchen' | 'kid' | 'living' | 'laundry' | 'garage' | 'yard' | 'front';
 
